@@ -8,4 +8,6 @@ dependencies = [
     "bm25s[full]>=0.3.13",
     "fire>=0.7.1",
     "langchain-text-splitters>=1.1.3",
+    "torch>=2.15.0",
+    "transformers>=5.24.1",
 ]

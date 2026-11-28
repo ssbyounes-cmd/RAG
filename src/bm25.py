@@ -1,10 +1,6 @@
 import re
 import math
 
-import bm25s
-
-bm25s.BM25.retrieve()
-
 STOPWORDS = {
     "the", "a", "an", "is", "in", "it", "of", "and", "to", "for", 
     "with", "on", "as", "by", "this", "that", "are", "be", "or", 
@@ -87,6 +83,14 @@ def retreive(query: str, k: int, bm25_index: dict):
     # result is scores of each chunk ("0", "1", "2"...) and their corresponding score based on the query
     # sorting the scores in descending order and returning the top k results
     top_sorted = sorted(scores.items(), key=lambda x:x[1], reverse=True) # sorting the second element of items() return sets of {key, val}
+
+    # Just a fallback in case the query has no matching chunk
+    if len(top_sorted) < k:
+        for chunk in bm25_index["docs_length"]:
+            if token not in scores:
+                top_sorted.append((chunk, 0.0))
+            if len(top_sorted) == k:
+                break
 
     result = [top_sorted[x] for x in range(k)]
     print(result)
