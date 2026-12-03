@@ -3,4 +3,5 @@
 3. Fire must allow only methods of CLI not the private methods
 4. empty/rubbish queries must have a valid return
 5. LLM must not hallucinate (handle if possible if the query has no relevance to the chunk)
-6. 
+6. must protect correct files input in evaluate (missing files, wrong file, data key error ....)
+7. errors that indicate the user must index first in case run other commands

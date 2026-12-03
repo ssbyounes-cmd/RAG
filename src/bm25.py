@@ -9,7 +9,7 @@ STOPWORDS = {
 
 
 def tokenize(text: str) -> list[str]:
-    words = re.findall(r"[a-zA-Z0-9_]{2,}", text.lower()) # r"[a-zA-Z0-9_]+" splitting by -> one or more consecutive words until none are found, r"[a-zA-Z0-9_]{2,}" two or more consecutive words until none are found
+    words = re.findall(r"[a-zA-Z0-9]{2,}", text.lower()) # r"[a-zA-Z0-9_]+" splitting by -> one or more consecutive words until none are found, r"[a-zA-Z0-9_]{2,}" two or more consecutive words until none are found
     tokens = [word for word in words if word not in STOPWORDS]
     return tokens
 
@@ -72,13 +72,13 @@ def retreive(query: str, k: int, bm25_index: dict):
         # The score of the chunk can increase if other tokens in query are also mentioned in the same chunk
 
 
-        for chunk, freq in chunks_freq.items():
-            chunk_len = bm25_index["docs_length"][chunk]
+        for chunk_id, freq in chunks_freq.items():
+            chunk_len = bm25_index["docs_length"][chunk_id]
             score = token_idf * ((freq * (k1 + 1)) / (freq + k1 * (1 - b + b*(chunk_len/avgdl))))
-            if chunk not in scores:
-                scores[chunk] = score
+            if chunk_id not in scores:
+                scores[chunk_id] = score
             else:
-                scores[chunk] += score
+                scores[chunk_id] += score
             
     # result is scores of each chunk ("0", "1", "2"...) and their corresponding score based on the query
     # sorting the scores in descending order and returning the top k results
@@ -86,14 +86,10 @@ def retreive(query: str, k: int, bm25_index: dict):
 
     # Just a fallback in case the query has no matching chunk
     if len(top_sorted) < k:
-        for chunk in bm25_index["docs_length"]:
-            if token not in scores:
-                top_sorted.append((chunk, 0.0))
-            if len(top_sorted) == k:
-                break
+        k = len(top_sorted)
 
     result = [top_sorted[x] for x in range(k)]
-    print(result)
+    # print(result)
     return result
 
     # return { for i, chunk in enumerate(scores)}

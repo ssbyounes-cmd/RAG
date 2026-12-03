@@ -6,15 +6,20 @@ from src.index import prep
 from src.bm25 import tokenize, retreive
 
 
-
-def search(query: str, k: int) -> list[MinimalSource]:
+def load_index() -> tuple:
     with open("data/processed/bm25_index.json", "r") as f:
         bm25_index = json.load(f)
-
-    scores = retreive(query, k, bm25_index)
-
     with open("data/processed/chunks.json", "r") as f:
         chunks: list[dict] = json.load(f)
+    return bm25_index, chunks
+
+
+def single_search(query: str, k: int, files: tuple | None=None) -> list[MinimalSource]:
+    if files is None:
+        files = load_index()
+    bm25_index, chunks = files
+
+    scores = retreive(query, k, bm25_index)
 
     topk = []
     for score in scores:
@@ -22,13 +27,29 @@ def search(query: str, k: int) -> list[MinimalSource]:
         topk.append(MinimalSource(**chunks[chunk_id]["source"]))
 
     return topk
-    
 
 
 
 
 def search_data(dataset_path: str, k: int, save_directory: str):
-    ...
+    with open(dataset_path, "r") as f:
+        all_query = json.load(f)
+    files = load_index()
+
+
+    ragsets = RagDataset(**all_query)
+    results: list[MinimalSearchResults] = []
+    for query in ragsets.rag_questions:
+        question_id = query.question_id
+        question = query.question
+        minsrc = single_search(question, k, files)
+        results.append(MinimalSearchResults(question_id=question_id, question=question, retrieved_sources=minsrc))
+
+
+    os.makedirs(save_directory, exist_ok=True)
+
+    with open(save_directory + "search_results.json", "w") as f:
+        json.dump(StudentSearchResults(search_results=results, k=k).model_dump(), f, indent=4)
 
     
 

@@ -12,7 +12,7 @@ class LLM_Model:
         chunks_joined = "\n".join(chunk for chunk in chunks)
         messages = [
             {"role": "system",
-             "content": "You are a helpful assistant. Answer the question using only the provided context."},
+             "content": "You are a helpful assistant. Answer the question using only the provided context. If the answer is not contained within the context, say 'I don't know'."},
             {"role" : "user",
              "content": f"Context:\n{chunks_joined}\n\nQuestion: {query}"}
         ]

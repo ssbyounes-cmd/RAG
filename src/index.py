@@ -15,7 +15,7 @@ def prep(text: str) -> str:
 
 def build_index(max_chunk_size):
     corpus = parse_files("data/raw", max_chunk_size)  # Parsing the files in the specified path and creating a corpus of text chunks
-    
+
     bm25_index = index(corpus)
 
     os.makedirs("data/processed", exist_ok=True)
