@@ -5,3 +5,5 @@
 5. LLM must not hallucinate (handle if possible if the query has no relevance to the chunk)
 6. must protect correct files input in evaluate (missing files, wrong file, data key error ....)
 7. errors that indicate the user must index first in case run other commands
+8. add tqdm where it fits
+9. evaluate must raise errors (files to compare not correct ,,,)

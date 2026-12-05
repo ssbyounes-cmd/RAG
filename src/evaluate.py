@@ -3,31 +3,34 @@ from src.models import RagDataset, MinimalSource, StudentSearchResults, MinimalS
 
 
 
-def compare(r_data: list[MinimalSource], g_data: list[MinimalSource]) -> float:
+def compare(r_data: list[MinimalSource], g_data: list[MinimalSource], to_k: list) -> float:
     paths = [chunk.file_path for chunk in r_data]
-    results = []
+    results = {str(k): [] for k in to_k}
     for g_chunk in g_data:
-        if g_chunk.file_path not in paths: # file path incorrect
-            results.append(0.0)
-            continue
-        fg_idx = g_chunk.first_character_index
-        lg_idx = g_chunk.last_character_index
-        best_match = 0.0
-        for r_chunk in r_data:
-            if r_chunk.file_path == g_chunk.file_path:
+        for k in to_k:
+            if g_chunk.file_path not in paths: # file path incorrect
+                results[str(k)].append(0.0)
+                continue
+            fg_idx = g_chunk.first_character_index
+            lg_idx = g_chunk.last_character_index
+            best_match = 0.0
+            for i, r_chunk in enumerate(r_data):
+                if i == k:
+                    break
+                if r_chunk.file_path == g_chunk.file_path:
 
-                fr_idx = r_chunk.first_character_index
-                lr_idx = r_chunk.last_character_index
+                    fr_idx = r_chunk.first_character_index
+                    lr_idx = r_chunk.last_character_index
 
-                intersect = min(lg_idx, lr_idx) - max(fg_idx, fr_idx)
-                union = max(lg_idx, lr_idx) - min(fg_idx, fr_idx)
-                iou = intersect/union
+                    intersect = min(lg_idx, lr_idx) - max(fg_idx, fr_idx)
+                    union = max(lg_idx, lr_idx) - min(fg_idx, fr_idx)
+                    iou = intersect/union
+        
+                    if intersect > 0 and best_match < iou: # intersection exist
+                        best_match = iou
+                
     
-                if intersect > 0 and best_match < iou: # intersection exist
-                    best_match = iou
-            
-    
-        results.append(best_match) # appending
+            results[str(k)].append(best_match) # appending
     return results
         
 
@@ -45,16 +48,49 @@ def evaluate_results(student_search_results_path: str, dataset_path: str):
     data_ground = RagDataset(**ground_truth).rag_questions
     data_result = StudentSearchResults(**s_results).search_results
 
+    k = [1,3,5,10]
 
     for g_query in data_ground:
         for r_query in data_result:
             if g_query.question_id == r_query.question_id:
-                results = compare(r_query.retrieved_sources, g_query.sources)
+                results = compare(r_query.retrieved_sources, g_query.sources, k)
                 question_iou[g_query.question_id] = results
 
+    total_query = len(question_iou)
 
-    print(question_iou)
+    # Recall 1
+    recalls = {f"recall{k}": 0.0 for k in k}
+    for results in question_iou.values():
+        recalls["recall1"] += (sum(1 for result in results["1"] if result > 0.05) / len(results["1"]))
+        recalls["recall3"] += (sum(1 for result in results["3"] if result > 0.05) / len(results["3"]))
+        recalls["recall5"] += (sum(1 for result in results["5"] if result > 0.05) / len(results["5"]))
+        recalls["recall10"] += (sum(1 for result in results["10"] if result > 0.05) / len(results["10"]))
 
+    
+
+
+
+
+
+
+
+
+
+
+    src_gcount = sum(1 for x in data_ground if x.sources)
+    src_rcount = sum(1 for x in data_result if x.retrieved_sources)
+
+    print("Student data is valid: True")
+    print(f"Total number of questions: {total_query}")
+    print(f"Total number of questions with sources: {src_gcount}")
+    print(f"Total number of questions with student sources: {src_rcount}")
+    print()
+    print("🎯 Evaluation Results")
+    print("========================================")
+    print(f"📊 Questions evaluated: {len(question_iou)}")
+    for k, v in recalls.items():
+        print(f"📈 {k}: {v:.3f} ({round(v * 100):.1f}%)")
+    print(recalls)
 
     # to be continued..
 
