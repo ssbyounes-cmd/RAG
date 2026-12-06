@@ -39,7 +39,7 @@ def chunk_file(file: Path, splitter: splitter_python | splitter_text, max_chunk_
     file_chunks: list[dict[str, Any]] = []
     last_idx = 0
     for chunk in chunks:
-        chunk_content = chunk.page_content if type(chunk) != str else chunk
+        chunk_content = chunk
 
         first_idx = file_content.find(chunk_content, last_idx)
         if first_idx == -1:
@@ -49,7 +49,7 @@ def chunk_file(file: Path, splitter: splitter_python | splitter_text, max_chunk_
             file_path=str(file),
               first_character_index=first_idx,
                 last_character_index=last_idx)
-        file_chunks.append({"source": source.model_dump(), "text": chunk.page_content.strip() if type(chunk) != str else chunk})
+        file_chunks.append({"source": source.model_dump(), "text": chunk})
 
     return file_chunks
 
