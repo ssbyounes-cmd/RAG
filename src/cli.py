@@ -25,6 +25,7 @@ class CLI:
         Searches the indexed text files for the queries in the specified dataset and saves
         the top k results to the specified directory."""
         search_data(dataset_path, k, save_directory)
+        print(f"Search results saved to {save_directory}")
         
     def answer(self, query: str, k: int):
         """
@@ -41,6 +42,7 @@ class CLI:
         Searches the indexed text files for the queries in the specified dataset and saves
         the generated answers based on the top k results to the specified directory."""
         answer_data(dataset_path, k, save_directory)
+        print(f"Answer results saved to {save_directory}")
 
 
     def evaluate(self, student_search_results_path: str, dataset_path: str):

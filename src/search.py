@@ -48,7 +48,8 @@ def search_data(dataset_path: str, k: int, save_directory: str):
 
     os.makedirs(save_directory, exist_ok=True)
 
-    with open(save_directory + "search_results.json", "w") as f:
+    name = dataset_path.split("/")[-1] if "/" in dataset_path else dataset_path
+    with open(save_directory + name, "w") as f:
         json.dump(StudentSearchResults(search_results=results, k=k).model_dump(), f, indent=4)
 
     

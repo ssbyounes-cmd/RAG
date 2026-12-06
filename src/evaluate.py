@@ -59,12 +59,20 @@ def evaluate_results(student_search_results_path: str, dataset_path: str):
     total_query = len(question_iou)
 
     # Recall 1
-    recalls = {f"recall{k}": 0.0 for k in k}
+    recalls = {f"recall@{k}": 0.0 for k in k}
     for results in question_iou.values():
-        recalls["recall1"] += (sum(1 for result in results["1"] if result > 0.05) / len(results["1"]))
-        recalls["recall3"] += (sum(1 for result in results["3"] if result > 0.05) / len(results["3"]))
-        recalls["recall5"] += (sum(1 for result in results["5"] if result > 0.05) / len(results["5"]))
-        recalls["recall10"] += (sum(1 for result in results["10"] if result > 0.05) / len(results["10"]))
+        recalls["recall@1"] += ((sum(1 for result in results["1"] if result > 0.05) / len(results["1"])) * 100)
+        recalls["recall@3"] += ((sum(1 for result in results["3"] if result > 0.05) / len(results["3"])) * 100)
+        recalls["recall@5"] += ((sum(1 for result in results["5"] if result > 0.05) / len(results["5"])) * 100)
+        recalls["recall@10"] += ((sum(1 for result in results["10"] if result > 0.05) / len(results["10"])) * 100)
+
+    recalls["recall@1"] /= total_query
+    recalls["recall@3"] /= total_query
+    recalls["recall@5"] /= total_query
+    recalls["recall@10"] /= total_query
+    
+
+        
 
     
 
@@ -89,17 +97,19 @@ def evaluate_results(student_search_results_path: str, dataset_path: str):
     print("========================================")
     print(f"📊 Questions evaluated: {len(question_iou)}")
     for k, v in recalls.items():
-        print(f"📈 {k}: {v:.3f} ({round(v * 100):.1f}%)")
+        print(f"📈 {k.capitalize()}: {v/100:.3f} ({v:0.1f}%)") # what does .3f do ?
     print(recalls)
 
     # to be continued..
 
 
 
-# We loop through ground dataset. For every query there may be a list of sources or a single source.
-# We match the query in the retrieved dataset and also pick their list of sources.
-# for each query we must count an IoU value. It is the result of taking th 
-# We take those ground truth sources/single source and c
+# We loop through ground dataset. For every query there may be a list of sources.
+# We match the query in the retrieved dataset and also pick their k list of sources. (k = [1,3,5,10])
+# for each query we must count an IoU value. It is the result of taking one ground truth chunk and count IoU with all the retrieved chunks and pick the best IoU. We do this for all ground truth sources that exist. Output is a list of IoU []
+
+# {query: [IoU]}  Recalls are how many IoU are valid per query {query: X%}  the X percentage is IoU that are > 0.05 / len(IoU) 
+# Now that we have each query score we just gather all the percentages and divide them by len the all queries. It will give the final Recall score
 
 
 
