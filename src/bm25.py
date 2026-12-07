@@ -1,15 +1,15 @@
 import re
 import math
 
-# STOPWORDS = {
-#     "the", "a", "an", "is", "in", "it", "of", "and", "to", "for", 
-#     "with", "on", "as", "by", "this", "that", "are", "be", "or", 
-#     "from", "at", "which", "but", "not", "have", "has", "was", "were"
-# }
-STOPWORDS = {'a', 'an', 'and', 'are', 'as', 'at', 'be', 'but', 'by', 'for', 'if', 'in', 'into', 'is', 'it', 'no', 'not', 'of', 'on', 'or', 'such', 'that', 'the', 'their', 'then', 'there', 'these', 'they', 'this', 'to', 'was', 'will', 'with', 'were', 'which', 'have', 'has'}
-# bring words from both ,,,
+STOPWORDS = {
+    "the", "a", "an", "is", "in", "it", "of", "and", "to", "for", 
+    "with", "on", "as", "by", "this", "that", "are", "be", "or", 
+    "at", "which", "but", "not", "have", "has", "was", "were", "if",
+    "into", 'such', 'their', 'these', 'they', 'there', 'will', 'then',
+    "what", "how", "does", "do", "did", "can", "why", "when", "where",
+    "who", "whom", "would", "should", 'no'
+}
 
-# Output: {'were', 'which', 'from', 'have', 'has'}
 
 def tokenize(text: str) -> list[str]:
     words = re.findall(r"[a-zA-Z0-9]{2,}", text.lower()) # r"[a-zA-Z0-9_]+" splitting by -> one or more consecutive words until none are found, r"[a-zA-Z0-9_]{2,}" two or more consecutive words until none are found
