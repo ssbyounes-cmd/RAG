@@ -1,4 +1,5 @@
 from transformers import AutoTokenizer, AutoModelForCausalLM
+from sentence_transformers import SentenceTransformer, util
 import torch
 
 class LLM_Model:
@@ -36,9 +37,69 @@ class LLM_Model:
         return generated_text.strip()
 
 
+
 # model = LLM_Model("Qwen/Qwen3-0.6B")
 
 # print(
 # model.generate("What's on dinner tonight?", ["ergege ergqer", "egeg53435 24254wfw w54", "5w43w 3w4f3 3we 3w43w5e4 "])
 # )
 
+
+class Mini_Model():
+    def __init__(self, model_name: str):
+        self.model = SentenceTransformer(model_name)
+
+    def encoder(self, chunks: list[str], show_bar: bool = False):
+        return self.model.encode(
+            chunks, convert_to_tensor=True, show_progress_bar=show_bar, batch_size=64,
+            normalize_embeddings=True, device="cpu"
+        )
+
+    def retrieve(self, query: str, k: int, embeddings: torch.Tensor):
+        encoded_query = self.encoder([query])
+        scores = util.cos_sim(encoded_query, embeddings)[0]
+
+
+model = Mini_Model("sentence-transformers/all-MiniLM-L6-v2")
+
+print(
+model.encoder(["ergege ergqer", "egeg53435 24254wfw w54", "5w43w 3w4f3 3we 3w43w5e4 "])
+)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# def encoder(self, chunks: list[str], save_path: str = "data/processed/minimodel_embeddings.pt"):
+#     msgs_tokens = self.tokenizer(chunks, return_tensors="pt", padding=True, truncation=True)
+#     with torch.no_grad():
+#         output = self.model(**msgs_tokens)
+
+#     # multiply the output by the attention mask to ignore padding tokens
+#     attention_mask = msgs_tokens["attention_mask"].unsqueeze(-1).expand(output.last_hidden_state.shape).float()
+#     masked_embeddings = output.last_hidden_state * attention_mask
+#     masked_output = masked_embeddings.sum(dim=1) / attention_mask.sum(dim=1)  # mean pooling to get a single vector representation for each chunk
+#     final_output = torch.nn.functional.normalize(masked_output, p=2, dim=1)
+#     torch.save(final_output, save_path)
