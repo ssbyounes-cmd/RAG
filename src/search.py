@@ -1,4 +1,6 @@
-import bm25s
+import torch
+from src.llm import Mini_Model
+from src.hybrid_re import hybrid_retrieval
 import json, os
 from src.models import MinimalSource, RagDataset
 from src.models import AnsweredQuestion, UnansweredQuestion, MinimalSearchResults, StudentSearchResults
@@ -11,15 +13,16 @@ def load_index() -> tuple:
         bm25_index = json.load(f)
     with open("data/processed/chunks.json", "r") as f:
         chunks: list[dict] = json.load(f)
-    return bm25_index, chunks
+    embeddings = torch.load("data/processed/minimodel_embeddings.pt")
+    return bm25_index, chunks, embeddings
 
 
 def single_search(query: str, k: int, files: tuple | None=None) -> list[MinimalSource]:
     if files is None:
         files = load_index()
-    bm25_index, chunks = files
+    bm25_index, chunks, embeddings = files
 
-    scores = retreive(query, k, bm25_index)
+    scores = hybrid_retrieval(embeddings, k, bm25_index=bm25_index, query=query)
 
     topk = []
     for score in scores:

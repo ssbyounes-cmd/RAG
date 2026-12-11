@@ -7,3 +7,4 @@
 7. errors that indicate the user must index first in case run other commands
 8. add tqdm where it fits
 9. evaluate must raise errors (files to compare not correct ,,,)
+10. k must be limited 0 > k > 20 due to heavy loading

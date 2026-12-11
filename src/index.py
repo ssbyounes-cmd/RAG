@@ -1,5 +1,6 @@
 from src.parser import parse_files
-import bm25s
+from src.llm import Mini_Model
+import torch
 import json
 import os
 from src.bm25 import index
@@ -14,11 +15,20 @@ def prep(text: str) -> str:
 
 
 def build_index(max_chunk_size):
+    # chunking
     corpus = parse_files("data/raw", max_chunk_size)  # Parsing the files in the specified path and creating a corpus of text chunks
 
+    # Lexical indexing
     bm25_index = index(corpus)
+    
+    # Semantic indexing
+    model = Mini_Model("sentence-transformers/all-MiniLM-L6-v2")
 
+    embeddings = model.encoder([chunk["source"]["file_path"].split("/")[-1] + " " + chunk["text"] for chunk in corpus], True)
+    
+    # saving files
     os.makedirs("data/processed", exist_ok=True)
+    torch.save(embeddings, "data/processed/minimodel_embeddings.pt")
 
     with open("data/processed/bm25_index.json", "w") as f:
         json.dump(bm25_index, f, indent=4)

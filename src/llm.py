@@ -49,9 +49,9 @@ class Mini_Model():
     def __init__(self, model_name: str):
         self.model = SentenceTransformer(model_name)
 
-    def encoder(self, chunks: list[str], show_bar: bool = False):
+    def encoder(self, chunks: list[str], show_bar: bool=False):
         return self.model.encode(
-            chunks, convert_to_tensor=True, show_progress_bar=show_bar, batch_size=64,
+            chunks, convert_to_tensor=True, show_progress_bar=show_bar, batch_size=32,
             normalize_embeddings=True, device="cpu"
         )
         # This returns a tensor of shape (num_chunks, embedding_dim) where each row corresponds to the embedding of a chunk.
@@ -59,18 +59,19 @@ class Mini_Model():
     def retrieve(self, query: str, k: int, embeddings: torch.Tensor):
         encoded_query = self.encoder([query])
         scores = util.cos_sim(encoded_query, embeddings) # Compute the cosine similarity between the query and each embedding. The result is a tensor of shape (1, num_chunks) where each element represents the similarity score between the query and a chunk.
-        top_k_indices = torch.topk(scores[0], k=k)
-        return top_k_indices
-
-model = Mini_Model("sentence-transformers/all-MiniLM-L6-v2")
+        topk = torch.topk(scores[0], k, sorted=True).indices
+        return topk
 
 
+# model = Mini_Model("sentence-transformers/all-MiniLM-L6-v2")
 
-embeddings = model.encoder(["This is the first chunk.", "baaaa3 no picks", "We ate pizza for dinner.", "This is the fourth piece of meat."], True)
 
-retrieved_indices = model.retrieve("What's on dinner tonight?", k=2, embeddings=embeddings)
 
-print(retrieved_indices)
+# embeddings = model.encoder(["This is the first chunk.", "baaaa3 no picks", "We ate pizza for dinner.", "This is the fourth piece of meat."], True)
+
+# retrieved_indices = model.retrieve("What's on dinner tonight?", embeddings=embeddings)
+
+# print(retrieved_indices)
 
 
 
