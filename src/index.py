@@ -1,32 +1,40 @@
-from src.parser import parse_files
-from src.llm import Mini_Model
-import torch
+"""Indexing: chunk the corpus and persist the lexical and semantic indexes."""
+
 import json
 import os
-from src.bm25 import index
+
+import torch
+
+from src.bm25 import build_bm25_index
+from src.embeddings import MiniModel
+from src.parser import parse_files
 
 
-# only apply for code files
-def prep(text: str) -> str:
-    # text = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", text)  # camelCase -> camel Case
-    # text = text.replace("_", " ")                          # snake_case -> snake case
-    return text
+def build_index(max_chunk_size: int) -> None:
+    """Chunk ``data/raw`` and save the indexes under ``data/processed``.
 
+    Writes three files: the BM25 index (``bm25_index.json``), the chunks
+    with their sources (``chunks.json``) and the chunk embeddings
+    (``minimodel_embeddings.pt``).
 
-
-def build_index(max_chunk_size):
-    # chunking
-    corpus = parse_files("data/raw", max_chunk_size)  # Parsing the files in the specified path and creating a corpus of text chunks
+    Args:
+        max_chunk_size: Maximum chunk length in characters.
+    """
+    # Chunking
+    corpus = parse_files("data/raw", max_chunk_size)
 
     # Lexical indexing
-    bm25_index = index(corpus)
-    
-    # Semantic indexing
-    model = Mini_Model("sentence-transformers/all-MiniLM-L6-v2")
+    bm25_index = build_bm25_index(corpus)
 
-    embeddings = model.encoder([chunk["source"]["file_path"].split("/")[-1] + " " + chunk["text"] for chunk in corpus], True)
-    
-    # saving files
+    # Semantic indexing (the file name is prepended, as in the BM25 index)
+    model = MiniModel("sentence-transformers/all-MiniLM-L6-v2")
+    embeddings = model.encoder(
+        [chunk["source"]["file_path"].split("/")[-1] + " " + chunk["text"]
+         for chunk in corpus],
+        True,
+    )
+
+    # Saving files
     os.makedirs("data/processed", exist_ok=True)
     torch.save(embeddings, "data/processed/minimodel_embeddings.pt")
 
@@ -34,23 +42,8 @@ def build_index(max_chunk_size):
         json.dump(bm25_index, f, indent=4)
 
     with open("data/processed/chunks.json", "w") as f:
-       json.dump([{"text": chunk["text"], "source": chunk["source"]} for chunk in corpus], f, indent=4)
-
-
-
-
-
-
-
-
-
-
-
-
-
-    # just in case I want to revert to bm25 to compare
-    # all_chunks = [prep(chunk["text"]) for chunk in corpus]
-    # corpus_tokens = bm25s.tokenize(all_chunks, show_progress=True, stopwords="en")  # Tokenizing the chunks of text in the corpus
-    # retriever = bm25s.BM25(corpus=corpus)
-    # retriever.index(corpus_tokens)
-    # retriever.save("data/processed/")
+        json.dump(
+            [{"text": chunk["text"], "source": chunk["source"]}
+             for chunk in corpus],
+            f, indent=4,
+        )

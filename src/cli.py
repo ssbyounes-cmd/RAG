@@ -1,55 +1,86 @@
-import bm25s
-from src.index import build_index
-from src.search import single_search, search_data
-from src.answer import single_answer, answer_data
-from src.evaluate import evaluate_results
-from src.models import MinimalSource
+"""Command-line interface of the RAG pipeline (exposed with Python Fire)."""
 
 
 class CLI:
-    def index(self, max_chunk_size: int = 2000):
+    """Commands of the pipeline: index, search, answer and evaluate."""
+
+    def index(self, max_chunk_size: int = 2000) -> None:
+        """Index the files of ``data/raw`` with the given maximum chunk size.
+
+        Args:
+            max_chunk_size: Maximum chunk length in characters.
         """
-        Indexes the files presented using the specified maximum chunk size."""
+        from src.index import build_index
         build_index(max_chunk_size)
 
-    def search(self, query, k):
+    def search(self, query: str, k: int) -> None:
+        """Print the top-k sources of the index for a single query.
+
+        Args:
+            query: The search query.
+            k: Number of sources to return.
         """
-        Searches the indexed text files for the specified query and returns the top k results."""
+        from src.search import single_search
         result = single_search(query, k)
         print(f"Top results for query '{query}':")
         for idx, item in enumerate(result):
-            print(f"{idx + 1}. Path: {item.file_path}, First ID: {item.first_character_index}, Last ID: {item.last_character_index}")
+            print(
+                f"{idx + 1}. Path: {item.file_path}, "
+                f"First ID: {item.first_character_index}, "
+                f"Last ID: {item.last_character_index}"
+            )
 
-    def search_dataset(self, dataset_path: str, k: int, save_directory: str):
+    def search_dataset(
+        self, dataset_path: str, k: int, save_directory: str
+    ) -> None:
+        """Search every question of a dataset and save the top-k results.
+
+        Args:
+            dataset_path: Path of the questions JSON file.
+            k: Number of sources to retrieve per question.
+            save_directory: Directory where the results are saved.
         """
-        Searches the indexed text files for the queries in the specified dataset and saves
-        the top k results to the specified directory."""
+        from src.search import search_data
         search_data(dataset_path, k, save_directory)
         print(f"Search results saved to {save_directory}")
-        
-    def answer(self, query: str, k: int):
+
+    def answer(self, query: str, k: int) -> None:
+        """Retrieve the top-k sources for a query and print a generated answer.
+
+        Args:
+            query: The question to answer.
+            k: Number of sources used as context.
         """
-        Searches the indexed text files for the specified query and returns the top k results.
-        Additionally, it generates an answer based on the retrieved results."""
+        from src.search import single_search
         result = single_search(query, k)
-        
+
         # Generate an answer based on the retrieved results
+        from src.answer import single_answer
         answer = single_answer(query, result)
         print(f"\nAnswer based on the retrieved results:\n{answer}")
 
-    def answer_dataset(self, dataset_path: str, k: int, save_directory: str):
+    def answer_dataset(
+        self, student_search_results_path: str, save_directory: str
+    ) -> None:
+        """Search and answer every question of a dataset, then save the output.
+
+        Args:
+            dataset_path: Path of the questions JSON file.
+            k: Number of sources to retrieve per question.
+            save_directory: Directory where the answers are saved.
         """
-        Searches the indexed text files for the queries in the specified dataset and saves
-        the generated answers based on the top k results to the specified directory."""
-        answer_data(dataset_path, k, save_directory)
+        from src.answer import answer_data
+        answer_data(student_search_results_path, save_directory)
         print(f"Answer results saved to {save_directory}")
 
+    def evaluate(
+        self, student_search_results_path: str, dataset_path: str
+    ) -> None:
+        """Print the recall@k of search results against a ground truth.
 
-    def evaluate(self, student_search_results_path: str, dataset_path: str):
+        Args:
+            student_search_results_path: JSON file of search results.
+            dataset_path: JSON file of the ground-truth dataset.
         """
-        Evaluates the student's search results against the provided dataset and prints the evaluation metrics."""
+        from src.evaluate import evaluate_results
         evaluate_results(student_search_results_path, dataset_path)
-        
-
-
-

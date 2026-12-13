@@ -1,14 +1,40 @@
+"""Evaluation: recall@k of search results against a ground-truth dataset.
+
+For each ground-truth question, every correct source is compared (IoU on its
+character range, same file only) to the top-k retrieved sources and keeps its
+best IoU. A source counts as found when that IoU is above 0.05. The recall of
+a question is the share of its sources found; the final recall@k is the mean
+over all questions.
+"""
+
 import json
-from src.models import RagDataset, MinimalSource, StudentSearchResults, MinimalSearchResults
+
+from src.models import (
+    MinimalSource,
+    RagDataset,
+    StudentSearchResults,
+)
 
 
+def compare(
+    r_data: list[MinimalSource], g_data: list[MinimalSource], to_k: list[int]
+) -> dict[str, list[float]]:
+    """Compute, for each k, the best IoU of every ground-truth source.
 
-def compare(r_data: list[MinimalSource], g_data: list[MinimalSource], to_k: list) -> float:
+    Args:
+        r_data: Retrieved sources of a question, best first.
+        g_data: Ground-truth sources of the question.
+        to_k: Values of k to evaluate (e.g. ``[1, 3, 5, 10]``).
+
+    Returns:
+        A dict mapping each k (as a string) to one best-IoU value per
+        ground-truth source.
+    """
     paths = [chunk.file_path for chunk in r_data]
-    results = {str(k): [] for k in to_k}
+    results: dict[str, list[float]] = {str(k): [] for k in to_k}
     for g_chunk in g_data:
         for k in to_k:
-            if g_chunk.file_path not in paths: # file path incorrect
+            if g_chunk.file_path not in paths:  # file path incorrect
                 results[str(k)].append(0.0)
                 continue
             fg_idx = g_chunk.first_character_index
@@ -18,26 +44,31 @@ def compare(r_data: list[MinimalSource], g_data: list[MinimalSource], to_k: list
                 if i == k:
                     break
                 if r_chunk.file_path == g_chunk.file_path:
-
                     fr_idx = r_chunk.first_character_index
                     lr_idx = r_chunk.last_character_index
 
                     intersect = min(lg_idx, lr_idx) - max(fg_idx, fr_idx)
                     union = max(lg_idx, lr_idx) - min(fg_idx, fr_idx)
-                    iou = intersect/union
-        
-                    if intersect > 0 and best_match < iou: # intersection exist
+                    iou = intersect / union
+
+                    if intersect > 0 and best_match < iou:  # intersection exists
                         best_match = iou
-                
-    
-            results[str(k)].append(best_match) # appending
+
+            results[str(k)].append(best_match)
     return results
-        
 
 
+def evaluate_results(
+    student_search_results_path: str, dataset_path: str
+) -> None:
+    """Print recall@1/3/5/10 of search results against a ground truth.
 
-
-def evaluate_results(student_search_results_path: str, dataset_path: str):
+    Args:
+        student_search_results_path: JSON file of search results
+            (:class:`StudentSearchResults`).
+        dataset_path: JSON file of the ground-truth dataset
+            (answered questions).
+    """
     with open(student_search_results_path, "r") as f:
         s_results = json.load(f)
     with open(dataset_path, "r") as f:
@@ -48,42 +79,28 @@ def evaluate_results(student_search_results_path: str, dataset_path: str):
     data_ground = RagDataset(**ground_truth).rag_questions
     data_result = StudentSearchResults(**s_results).search_results
 
-    k = [1,3,5,10]
+    ks = [1, 3, 5, 10]
 
     for g_query in data_ground:
         for r_query in data_result:
             if g_query.question_id == r_query.question_id:
-                results = compare(r_query.retrieved_sources, g_query.sources, k)
+                results = compare(r_query.retrieved_sources, g_query.sources, ks)
                 question_iou[g_query.question_id] = results
 
     total_query = len(question_iou)
 
-    # Recall 1
-    recalls = {f"recall@{k}": 0.0 for k in k}
+    # Per question: share of sources with IoU > 0.05 (in %), summed here
+    recalls = {f"recall@{k}": 0.0 for k in ks}
     for results in question_iou.values():
-        recalls["recall@1"] += ((sum(1 for result in results["1"] if result > 0.05) / len(results["1"])) * 100)
-        recalls["recall@3"] += ((sum(1 for result in results["3"] if result > 0.05) / len(results["3"])) * 100)
-        recalls["recall@5"] += ((sum(1 for result in results["5"] if result > 0.05) / len(results["5"])) * 100)
-        recalls["recall@10"] += ((sum(1 for result in results["10"] if result > 0.05) / len(results["10"])) * 100)
+        for k in ks:
+            ious = results[str(k)]
+            recalls[f"recall@{k}"] += (
+                sum(1 for result in ious if result > 0.05) / len(ious)
+            ) * 100
 
-    recalls["recall@1"] /= total_query
-    recalls["recall@3"] /= total_query
-    recalls["recall@5"] /= total_query
-    recalls["recall@10"] /= total_query
-    
-
-        
-
-    
-
-
-
-
-
-
-
-
-
+    # Mean over all questions
+    for name in recalls:
+        recalls[name] /= total_query
 
     src_gcount = sum(1 for x in data_ground if x.sources)
     src_rcount = sum(1 for x in data_result if x.retrieved_sources)
@@ -96,22 +113,6 @@ def evaluate_results(student_search_results_path: str, dataset_path: str):
     print("🎯 Evaluation Results")
     print("========================================")
     print(f"📊 Questions evaluated: {len(question_iou)}")
-    for k, v in recalls.items():
-        print(f"📈 {k.capitalize()}: {v/100:.3f} ({v:0.1f}%)") # what does .3f do ?
+    for name, value in recalls.items():
+        print(f"📈 {name.capitalize()}: {value / 100:.3f} ({value:0.1f}%)")
     print(recalls)
-
-    # to be continued..
-
-
-
-# We loop through ground dataset. For every query there may be a list of sources.
-# We match the query in the retrieved dataset and also pick their k list of sources. (k = [1,3,5,10])
-# for each query we must count an IoU value. It is the result of taking one ground truth chunk and count IoU with all the retrieved chunks and pick the best IoU. We do this for all ground truth sources that exist. Output is a list of IoU []
-
-# {query: [IoU]}  Recalls are how many IoU are valid per query {query: X%}  the X percentage is IoU that are > 0.05 / len(IoU) 
-# Now that we have each query score we just gather all the percentages and divide them by len the all queries. It will give the final Recall score
-
-
-
-    
-    

@@ -1,23 +1,49 @@
-import re
+"""Lexical retrieval: a from-scratch BM25 index and scorer."""
+
 import math
+import re
 
 STOPWORDS = {
-    "the", "a", "an", "is", "in", "it", "of", "and", "to", "for", 
-    "with", "on", "as", "by", "this", "that", "are", "be", "or", 
+    "the", "a", "an", "is", "in", "it", "of", "and", "to", "for",
+    "with", "on", "as", "by", "this", "that", "are", "be", "or",
     "at", "which", "but", "not", "have", "has", "was", "were", "if",
-    "into", 'such', 'their', 'these', 'they', 'there', 'will', 'then',
+    "into", "such", "their", "these", "they", "there", "will", "then",
     "what", "how", "does", "do", "did", "can", "why", "when", "where",
-    "who", "whom", "would", "should", 'no'
+    "who", "whom", "would", "should", "no",
 }
 
 
 def tokenize(text: str) -> list[str]:
-    words = re.findall(r"[a-zA-Z0-9]{2,}", text.lower()) # r"[a-zA-Z0-9_]+" splitting by -> one or more consecutive words until none are found, r"[a-zA-Z0-9_]{2,}" two or more consecutive words until none are found
+    """Lowercase a text and split it into alphanumeric tokens.
+
+    Tokens shorter than two characters and stopwords are dropped.
+
+    Args:
+        text: The text to tokenize.
+
+    Returns:
+        The list of tokens.
+    """
+    words = re.findall(r"[a-zA-Z0-9]{2,}", text.lower())
     tokens = [word for word in words if word not in STOPWORDS]
     return tokens
 
-def index(chunks: list[dict]) -> dict:
-    inverse_index = {}
+
+def build_bm25_index(chunks: list[dict]) -> dict:
+    """Build a BM25 index over a list of chunks.
+
+    The file name is prepended to each chunk's text before tokenizing so
+    that a question mentioning a file favors that file's chunks.
+
+    Args:
+        chunks: Chunks as produced by the parser (``source`` and ``text``).
+
+    Returns:
+        A JSON-serializable dict with the ``inverse_index``
+        (token -> {chunk id: frequency}), ``docs_length``, ``idf``,
+        ``avgdl`` and ``all_docs``.
+    """
+    inverse_index: dict = {}
     docs_length = {}
 
     all_docs = len(chunks)
@@ -34,78 +60,67 @@ def index(chunks: list[dict]) -> dict:
             else:
                 inverse_index[token][str(i)] += 1
 
-    # 2. Calculate Average Document Length (avgdl)
-    # in order to calcu this,, we need len() of each document / all_docs
+    # Average document length
     avgdl = sum(doc_len for doc_len in docs_length.values()) / all_docs
 
-
-    # 3. Calculate Inverse Document Frequency (IDF) for each token
+    # Inverse document frequency:
+    # idf(token) = log(1 + (N - df + 0.5) / (df + 0.5))
     idf = {}
-    # idf(tk) = log (1 + (N - df + 0.5 / df + 0.5))
     for token, freq in inverse_index.items():
         perfile = len(freq)
-        # inverse_index[token]["idf"] = math.log(1 + ((all_docs - perfile + 0.5) / (perfile + 0.5)))
         idf[token] = math.log(1 + ((all_docs - perfile + 0.5) / (perfile + 0.5)))
-
 
     bm25_index = {
         "inverse_index": inverse_index,
         "docs_length": docs_length,
         "idf": idf,
         "avgdl": avgdl,
-        "all_docs": all_docs
+        "all_docs": all_docs,
     }
     return bm25_index
 
 
-def retreive(query: str, k: int, bm25_index: dict):
+def retrieve(query: str, k: int, bm25_index: dict) -> list[tuple[str, float]]:
+    """Rank the chunks of an index against a query with BM25.
+
+    For every query token, each chunk containing it receives
+    ``idf * tf-saturation``; the scores of all query tokens are summed.
+
+    Args:
+        query: The search query.
+        k: Number of chunks to return.
+        bm25_index: Index built by :func:`build_bm25_index`.
+
+    Returns:
+        Up to ``k`` ``(chunk id, score)`` pairs, best first. Fewer than
+        ``k`` if not enough chunks match the query.
+    """
     tokenized_q = tokenize(query)
-    scores = {}
+    scores: dict = {}
     k1, b = 1.5, 0.75
     avgdl = bm25_index["avgdl"]
     for token in tokenized_q:
         if token not in bm25_index["inverse_index"]:
             continue
-        chunks_freq = bm25_index["inverse_index"][token] # Dict[chunk_id: token_count] 
+        chunks_freq = bm25_index["inverse_index"][token]  # {chunk id: count}
         token_idf = bm25_index["idf"][token]
-
-        # For each token in query:
-        # We acquire its IDF
-        # We retrieve all chunks where the token was mentioned on.
-        # For each chunk we count its score based on the token IDF * (token frequency on the chunk)
-        # The score of the chunk can increase if other tokens in query are also mentioned in the same chunk
-
 
         for chunk_id, freq in chunks_freq.items():
             chunk_len = bm25_index["docs_length"][chunk_id]
-            score = token_idf * ((freq * (k1 + 1)) / (freq + k1 * (1 - b + b*(chunk_len/avgdl))))
+            score = token_idf * (
+                (freq * (k1 + 1))
+                / (freq + k1 * (1 - b + b * (chunk_len / avgdl)))
+            )
             if chunk_id not in scores:
                 scores[chunk_id] = score
             else:
                 scores[chunk_id] += score
-            
-    # result is scores of each chunk ("0", "1", "2"...) and their corresponding score based on the query
-    # sorting the scores in descending order and returning the top k results
-    top_sorted = sorted(scores.items(), key=lambda x:x[1], reverse=True) # sorting the second element of items() return sets of {key, val}
 
-    # Just a fallback in case the query has no matching chunk
+    top_sorted = sorted(scores.items(), key=lambda x: x[1], reverse=True)
+
+    # Fallback in case fewer than k chunks match the query
     if len(top_sorted) < k:
         k = len(top_sorted)
 
     result = [top_sorted[x] for x in range(k)]
-    # print(result)
     return result
-
-    # return { for i, chunk in enumerate(scores)}
-
-
-        
-
-
-
-
-# After chunking >> a file chunks.json would be saved immediately contaning chunks and their metadata (frst_id, last_id, path)
-## Tokenization >> 
-# returning a list of strings that present each token as a string/word.
-# passing a list of chunks would normally result in receiving a list of lists [["cat", "sleep"],["dreamt", "running"]...]
-# next is the IDF and Inverse indexing so we take each word and calculate its IDF (its overall weight based on the chunks) and TF (how frequent it is across chunks)

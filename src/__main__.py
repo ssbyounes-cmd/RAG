@@ -1,14 +1,18 @@
-from src.cli import CLI
+"""Entry point: ``uv run python -m src <command> [options]``."""
+
 import fire
 
+from src.cli import CLI
 
 
-def main():
+def main() -> None:
+    """Expose the :class:`CLI` commands through Python Fire."""
     fire.Fire(CLI)
 
 
 if __name__ == "__main__":
-    # try:
+    try:
         main()
-    # except Exception as e:
-    #     print(f"An error occurred: {e}")
+    except Exception as e:
+        print(f"Error: {e}")
+        exit(1)
