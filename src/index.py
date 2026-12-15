@@ -6,7 +6,14 @@ import os
 import torch
 
 from src.bm25 import build_bm25_index
-from src.embeddings import MiniModel
+from src.cli import (
+    BM25_INDEX_PATH,
+    CHUNKS_PATH,
+    EMBEDDINGS_PATH,
+    PROCESSED_DIR,
+    RAW_DATA_DIR
+)
+from src.embeddings import get_mini_model
 from src.parser import parse_files
 
 
@@ -19,15 +26,25 @@ def build_index(max_chunk_size: int) -> None:
 
     Args:
         max_chunk_size: Maximum chunk length in characters.
+
+    Raises:
+        ValueError: If ``max_chunk_size`` is not between 1 and
+            ``2000``.
     """
+    if max_chunk_size <= 0:
+        raise ValueError(
+            f"Invalid max_chunk_size={max_chunk_size}. "
+            f"Must be a positive integer."
+        )
+
     # Chunking
-    corpus = parse_files("data/raw", max_chunk_size)
+    corpus = parse_files(RAW_DATA_DIR, max_chunk_size)
 
     # Lexical indexing
     bm25_index = build_bm25_index(corpus)
 
     # Semantic indexing (the file name is prepended, as in the BM25 index)
-    model = MiniModel("sentence-transformers/all-MiniLM-L6-v2")
+    model = get_mini_model()
     embeddings = model.encoder(
         [chunk["source"]["file_path"].split("/")[-1] + " " + chunk["text"]
          for chunk in corpus],
@@ -35,13 +52,13 @@ def build_index(max_chunk_size: int) -> None:
     )
 
     # Saving files
-    os.makedirs("data/processed", exist_ok=True)
-    torch.save(embeddings, "data/processed/minimodel_embeddings.pt")
+    os.makedirs(PROCESSED_DIR, exist_ok=True)
+    torch.save(embeddings, EMBEDDINGS_PATH)
 
-    with open("data/processed/bm25_index.json", "w") as f:
+    with open(BM25_INDEX_PATH, "w") as f:
         json.dump(bm25_index, f, indent=4)
 
-    with open("data/processed/chunks.json", "w") as f:
+    with open(CHUNKS_PATH, "w") as f:
         json.dump(
             [{"text": chunk["text"], "source": chunk["source"]}
              for chunk in corpus],

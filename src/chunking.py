@@ -73,12 +73,11 @@ class PythonSplitter:
             The chunks, in order.
         """
         result = []
-        sep_start = text.startswith(seps[i])
 
         chunks = text.split(seps[i])
 
         chunks = [
-            chunk if (idx == 0 and not sep_start) else seps[i] + chunk
+            chunk if idx == 0 else seps[i] + chunk
             for idx, chunk in enumerate(chunks)
         ]
 
@@ -117,16 +116,14 @@ class TextSplitter:
             The chunks, in order.
         """
         result = []
-        sep_check = False
         for sep in seps:
             chunks = text.split(sep)
             if all(len(chunk) <= max_size for chunk in chunks):
-                sep_check = text.startswith(sep)
                 break
 
         chunks = [
-            c if (i == 0 and not sep_check) else sep + c
-            for i, c in enumerate(chunks)
+            chunk if idx == 0 else sep + chunk
+            for idx, chunk in enumerate(chunks)
         ]
 
         for chunk in chunks:

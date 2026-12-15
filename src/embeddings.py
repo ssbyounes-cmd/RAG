@@ -1,5 +1,6 @@
 """Semantic retrieval: sentence embeddings with a lightweight CPU model."""
 
+from functools import lru_cache
 import torch
 from sentence_transformers import SentenceTransformer, util
 
@@ -49,3 +50,13 @@ class MiniModel:
         scores = util.cos_sim(encoded_query, embeddings)
         topk = torch.topk(scores[0], k, sorted=True).indices
         return topk
+
+
+@lru_cache(maxsize=1)
+def get_mini_model() -> MiniModel:
+    """Get a cached instance of the MiniModel.
+
+    Returns:
+        A MiniModel instance.
+    """
+    return MiniModel("sentence-transformers/all-MiniLM-L6-v2")

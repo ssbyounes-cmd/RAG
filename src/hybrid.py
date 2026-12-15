@@ -3,9 +3,7 @@
 import torch
 
 from src.bm25 import retrieve
-from src.embeddings import MiniModel
-
-model = MiniModel("sentence-transformers/all-MiniLM-L6-v2")
+from src.embeddings import get_mini_model
 
 
 def hybrid_retrieval(
@@ -26,7 +24,7 @@ def hybrid_retrieval(
         Up to ``k`` ``(chunk id, fused score)`` pairs, best first.
     """
     rrf_scores: dict = {}
-    semantic_scores = model.retrieve(query, k, embeddings)
+    semantic_scores = get_mini_model().retrieve(query, k, embeddings)
 
     bm25_scores = retrieve(query, k=k, bm25_index=bm25_index)
 

@@ -1,5 +1,16 @@
 """Command-line interface of the RAG pipeline (exposed with Python Fire)."""
 
+# Data locations
+RAW_DATA_DIR = "data/raw"
+PROCESSED_DIR = "data/processed"
+BM25_INDEX_PATH = f"{PROCESSED_DIR}/bm25_index.json"
+CHUNKS_PATH = f"{PROCESSED_DIR}/chunks.json"
+EMBEDDINGS_PATH = f"{PROCESSED_DIR}/minimodel_embeddings.pt"
+
+# Separators
+TEXT_SEPARATORS = ["\n## ", "\n### ", "\n\n", "\n", " "]
+PYTHON_SEPARATORS = ["\nclass ", "\ndef ", "\n    def ", "\n\n", "\n", " "]
+
 
 class CLI:
     """Commands of the pipeline: index, search, answer and evaluate."""
@@ -84,3 +95,5 @@ class CLI:
         """
         from src.evaluate import evaluate_results
         evaluate_results(student_search_results_path, dataset_path)
+
+

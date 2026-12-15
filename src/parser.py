@@ -6,6 +6,7 @@ from typing import Any
 from tqdm import tqdm
 
 from src.chunking import PythonSplitter, TextSplitter
+from src.cli import PYTHON_SEPARATORS, TEXT_SEPARATORS
 from src.models import MinimalSource
 
 
@@ -19,11 +20,18 @@ def parse_files(files_path: str, max_chunk_size: int) -> list[dict[str, Any]]:
     Returns:
         The chunks of all files, each a dict with a ``source``
         (:class:`MinimalSource` as dict) and its ``text``.
+
+    Raises:
+        ValueError: If ``files_path`` is not a directory.
+        FileNotFoundError: If it contains no file to index.
     """
     root = Path(files_path)
-    files = [f for f in root.rglob("*") if f.suffix in [".md", ".txt", ".py"]]
     if not root.is_dir():
         raise ValueError(f"'{files_path}' does not exist or is not a directory.")
+    files = [
+        f for f in root.rglob("*")
+        if f.suffix in [".md", ".txt", ".py"]
+    ]
     if not files:
         raise FileNotFoundError(f"No .md, .txt or .py files found under {files_path}.")
 
@@ -60,14 +68,13 @@ def chunk_file(
         return []
 
     if type(splitter) is TextSplitter:
-        seps = [
-            "\n#{1,6} ", "```\n", "\n\\*\\*\\*+\n", "\n---+\n", "\n___+\n",
-            "\n\n", "\n", " ",
-        ]
-        chunks = splitter.textmd_chunker(file_content, seps, max_chunk_size)
+        chunks = splitter.textmd_chunker(
+            file_content, TEXT_SEPARATORS, max_chunk_size
+        )
     else:
-        seps = ["\nclass ", "\ndef ", "\n\tdef ", "\n\n", "\n", " "]
-        chunks = splitter.chunker(file_content, seps, max_chunk_size)
+        chunks = splitter.chunker(
+            file_content, PYTHON_SEPARATORS, max_chunk_size
+        )
 
     file_chunks: list[dict[str, Any]] = []
     last_idx = 0

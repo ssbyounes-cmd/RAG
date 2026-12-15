@@ -5,6 +5,11 @@ import os
 
 import torch
 
+from src.cli import (
+    BM25_INDEX_PATH,
+    CHUNKS_PATH,
+    EMBEDDINGS_PATH
+)
 from src.hybrid import hybrid_retrieval
 from src.models import (
     MinimalSearchResults,
@@ -13,24 +18,44 @@ from src.models import (
     StudentSearchResults,
 )
 
+_INDEX_MISSING_MSG = (
+    "Index files not found. Please run 'python -m src index' first."
+)
+
+
+def load_chunks() -> list[dict]:
+    """Load the chunks saved by :func:`src.index.build_index`.
+
+    Returns:
+        The chunks, each a dict with a ``source`` and its ``text``.
+
+    Raises:
+        FileNotFoundError: If the index has not been built yet.
+    """
+    try:
+        with open(CHUNKS_PATH, "r") as f:
+            chunks: list[dict] = json.load(f)
+    except OSError as exc:
+        raise FileNotFoundError(_INDEX_MISSING_MSG) from exc # why from exc
+    return chunks
+
 
 def load_index() -> tuple:
     """Load the indexes saved by :func:`src.index.build_index`.
 
     Returns:
-        A tuple ``(bm25_index, chunks, embeddings)``.
+        A tuple ``(bm25_index, embeddings, chunks)``.
+
+    Raises:
+        FileNotFoundError: If the index has not been built yet.
     """
     try:
-        with open("data/processed/bm25_index.json", "r") as f:
+        with open(BM25_INDEX_PATH, "r") as f:
             bm25_index = json.load(f)
-        with open("data/processed/chunks.json", "r") as f:
-            chunks: list[dict] = json.load(f)
-        embeddings = torch.load("data/processed/minimodel_embeddings.pt")
-    except OSError:
-        raise FileNotFoundError(
-            "Index files not found. Please run 'python -m src index' first."
-        )
-    return bm25_index, chunks, embeddings
+        embeddings = torch.load(EMBEDDINGS_PATH)
+    except OSError as exc:
+        raise FileNotFoundError(_INDEX_MISSING_MSG) from exc
+    return bm25_index, embeddings, load_chunks()
 
 
 def single_search(
@@ -46,12 +71,17 @@ def single_search(
 
     Returns:
         The ``k`` best sources (file path and character range), best first.
+
+    Raises:
+        ValueError: If ``k`` is out of range.
     """
-    if not 0 < k <= 20:
-        raise ValueError(f"Invalid k={k}. Must be a positive integer between 1 and 20.")
+    if k <= 0:
+        raise ValueError(
+            f"Invalid k={k}. Must be a positive integer."
+        )
     if files is None:
         files = load_index()
-    bm25_index, chunks, embeddings = files
+    bm25_index, embeddings, chunks = files
 
     scores = hybrid_retrieval(embeddings, k, bm25_index=bm25_index, query=query)
 
