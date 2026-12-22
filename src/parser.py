@@ -5,7 +5,7 @@ from typing import Any
 
 from tqdm import tqdm
 
-from src.chunking import PythonSplitter, TextSplitter
+from src.chunking import chunk_py, chunk_txt
 from src.cli import PYTHON_SEPARATORS, TEXT_SEPARATORS
 from src.models import MinimalSource
 
@@ -37,20 +37,12 @@ def parse_files(files_path: str, max_chunk_size: int) -> list[dict[str, Any]]:
 
     register: list[dict[str, Any]] = []
     for file in tqdm(files, desc="Indexing", unit="file"):
-        # Markdown / text and Python do not break apart the same way
-        if file.suffix in [".md", ".txt"]:
-            splitter = TextSplitter()
-        else:
-            splitter = PythonSplitter()
-        register.extend(chunk_file(file, splitter, max_chunk_size))
+        indexed_file = index_file(file, max_chunk_size)
+        register.extend(indexed_file)
     return register
 
 
-def chunk_file(
-    file: Path,
-    splitter: PythonSplitter | TextSplitter,
-    max_chunk_size: int,
-) -> list[dict[str, Any]]:
+def index_file(file: Path, maxsize: int) -> list[dict[str, Any]]:
     """Split one file into chunks and locate each one in the file.
 
     Args:
@@ -67,14 +59,10 @@ def chunk_file(
     except OSError:
         return []
 
-    if type(splitter) is TextSplitter:
-        chunks = splitter.textmd_chunker(
-            file_content, TEXT_SEPARATORS, max_chunk_size
-        )
+    if file.suffix in [".txt", ".md"]:
+        chunks = chunk_txt(file_content, TEXT_SEPARATORS, maxsize)
     else:
-        chunks = splitter.chunker(
-            file_content, PYTHON_SEPARATORS, max_chunk_size
-        )
+        chunks = chunk_py(file_content, PYTHON_SEPARATORS, maxsize)
 
     file_chunks: list[dict[str, Any]] = []
     last_idx = 0

@@ -24,9 +24,8 @@ def tokenize(text: str) -> list[str]:
     Returns:
         The list of tokens.
     """
-    words = re.findall(r"[a-zA-Z0-9]{2,}", text.lower())
-    tokens = [word for word in words if word not in STOPWORDS]
-    return tokens
+    tokens = re.findall(r"[a-zA-Z0-9]{2,}", text.lower())
+    return [token for token in tokens if token not in STOPWORDS]
 
 
 def build_bm25_index(chunks: list[dict]) -> dict:
@@ -64,18 +63,16 @@ def build_bm25_index(chunks: list[dict]) -> dict:
     avgdl = sum(doc_len for doc_len in docs_length.values()) / all_docs
 
     # Inverse document frequency:
-    # idf(token) = log(1 + (N - df + 0.5) / (df + 0.5))
     idf = {}
     for token, freq in inverse_index.items():
-        perfile = len(freq)
-        idf[token] = math.log(1 + ((all_docs - perfile + 0.5) / (perfile + 0.5)))
+        df = len(freq)
+        idf[token] = math.log(1 + ((all_docs - df + 0.5) / (df + 0.5)))
 
     bm25_index = {
         "inverse_index": inverse_index,
         "docs_length": docs_length,
         "idf": idf,
-        "avgdl": avgdl,
-        "all_docs": all_docs,
+        "avgdl": avgdl
     }
     return bm25_index
 
@@ -100,27 +97,24 @@ def retrieve(query: str, k: int, bm25_index: dict) -> list[tuple[str, float]]:
     k1, b = 1.5, 0.75
     avgdl = bm25_index["avgdl"]
     for token in tokenized_q:
-        if token not in bm25_index["inverse_index"]:
-            continue
-        chunks_freq = bm25_index["inverse_index"][token]  # {chunk id: count}
-        token_idf = bm25_index["idf"][token]
+        if token in bm25_index["inverse_index"]:
+            chunks_freq = bm25_index["inverse_index"][token]
+            token_idf = bm25_index["idf"][token]
 
-        for chunk_id, freq in chunks_freq.items():
-            chunk_len = bm25_index["docs_length"][chunk_id]
-            score = token_idf * (
-                (freq * (k1 + 1))
-                / (freq + k1 * (1 - b + b * (chunk_len / avgdl)))
-            )
-            if chunk_id not in scores:
-                scores[chunk_id] = score
-            else:
-                scores[chunk_id] += score
+            for chunk_id, ftd in chunks_freq.items():
+                chunk_len = bm25_index["docs_length"][chunk_id]
+                score = token_idf * (
+                    (ftd * (k1 + 1))
+                    / (ftd + k1 * (1 - b + b * (chunk_len / avgdl)))
+                )
+                if chunk_id not in scores:
+                    scores[chunk_id] = score
+                else:
+                    scores[chunk_id] += score
 
     top_sorted = sorted(scores.items(), key=lambda x: x[1], reverse=True)
 
-    # Fallback in case fewer than k chunks match the query
-    if len(top_sorted) < k:
+    if k > len(top_sorted):
         k = len(top_sorted)
 
-    result = [top_sorted[x] for x in range(k)]
-    return result
+    return top_sorted[:k]

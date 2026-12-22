@@ -36,5 +36,4 @@ def hybrid_retrieval(
             rrf_scores[str(chunk)] = 0.0
         rrf_scores[str(chunk)] += 1 / (60 + rank)
 
-    hybrid = sorted(rrf_scores.items(), key=lambda x: x[1], reverse=True)
-    return [hybrid[i] for i in range(k)] if k < len(hybrid) else hybrid
+    return sorted(rrf_scores.items(), key=lambda x: x[1], reverse=True)[:k]

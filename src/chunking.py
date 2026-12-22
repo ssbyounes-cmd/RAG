@@ -5,140 +5,88 @@ to the finest, and recursing on the pieces that are still too large.
 """
 
 
-class PythonSplitter:
-    """Chunking strategy for Python source files."""
-
-    @staticmethod
-    def chunk_max(text: str, max_size: int) -> list[str]:
-        """Hard-slice a text into pieces of at most ``max_size`` characters.
-
-        Last resort when no separator can split a piece any further.
+def assimilate(text: list[str], max_size: int) -> list[str]:
+    """Combine adjacent chunks if their combined length is less than or equal to max_size.
 
         Args:
-            text: The text to slice.
-            max_size: Maximum length of each piece.
-
+            text: List of text chunks.
+            max_size: Maximum allowed length for combined chunks.
         Returns:
-            The consecutive pieces (empty if ``text`` already fits).
-        """
-        static_chunk = []
-        if len(text) > max_size:
-            current, rest = text[:max_size], text[max_size:]
-            static_chunk.append(current)
-            if len(rest) > max_size:
-                static_chunk.extend(PythonSplitter.chunk_max(rest, max_size))
-            else:
-                static_chunk.append(rest)
-        return static_chunk
-
-    @staticmethod
-    def final_merge(chunks: list[str], max_size: int) -> list[str]:
-        """Glue neighbouring chunks together while they fit in ``max_size``.
-
-        Args:
-            chunks: Consecutive chunks (modified in place).
-            max_size: Maximum length of a merged chunk.
-
-        Returns:
-            The merged chunks.
-        """
-        i = 0
-        while i < len(chunks) - 1:
-            new_chunk = chunks[i] + chunks[i + 1]
-            if len(new_chunk) > max_size:
-                i += 1
-                continue
-            chunks.pop(i + 1)
-            chunks[i] = new_chunk
-        return chunks
-
-    @staticmethod
-    def chunker(
-        text: str, seps: list[str], max_size: int, i: int = 0
-    ) -> list[str]:
-        """Split a text recursively on ``seps`` into chunks <= ``max_size``.
-
-        Splits on ``seps[i]`` (keeping the separator at the start of each
-        piece), merges small neighbours, then recurses with the next
-        separator on pieces that are still too large. When the separators
-        are exhausted the piece is sliced with :meth:`chunk_max`.
-
-        Args:
-            text: The text to split.
-            seps: Separators, from the coarsest to the finest.
-            max_size: Maximum chunk length.
-            i: Index of the separator currently used.
-
-        Returns:
-            The chunks, in order.
-        """
-        result = []
-
-        chunks = text.split(seps[i])
-
-        chunks = [
-            chunk if idx == 0 else seps[i] + chunk
-            for idx, chunk in enumerate(chunks)
-        ]
-
-        chunks = PythonSplitter.final_merge(chunks, max_size)
-
-        for chunk in chunks:
-            if len(chunk) > max_size and i + 1 < len(seps):
-                result.extend(
-                    PythonSplitter.chunker(chunk, seps, max_size, i + 1)
-                )
-            elif len(chunk) > max_size and i + 1 == len(seps):
-                result.extend(PythonSplitter.chunk_max(chunk, max_size))
-            else:
-                result.append(chunk)
-
-        return result
+            List of text chunks after combining adjacent ones where possible.
+    """
+    i = 0
+    while(i < len(text) - 1):
+        if len(text[i] + text[i + 1]) <= max_size:
+            combined = text[i] + text[i + 1]
+            text[i] = combined
+            text.pop(i + 1)
+        else:
+            i += 1
+    return text
 
 
-class TextSplitter:
-    """Chunking strategy for Markdown and plain text files."""
+def chunk_bymax(text: str, max_size: int) -> list[str]:
+    """Split text into chunks of maximum size.
 
-    @staticmethod
-    def textmd_chunker(text: str, seps: list[str], max_size: int) -> list[str]:
-        """Split a text on the first separator that yields small enough pieces.
+    Args:
+        text: The text to split.
+        max_size: The maximum size of each chunk.
 
-        Tries each separator in order and keeps the first one for which every
-        piece fits in ``max_size``. Pieces are then merged greedily. If any
-        piece is still too large, the oversized ones are hard-sliced instead.
+    Returns:
+        A list of text chunks.
+    """
+    return [text[i:i + max_size] for i in range(0, len(text), max_size)]
 
-        Args:
-            text: The text to split.
-            seps: Candidate separators, from the coarsest to the finest.
-            max_size: Maximum chunk length.
 
-        Returns:
-            The chunks, in order.
-        """
-        result = []
-        for sep in seps:
-            chunks = text.split(sep)
-            if all(len(chunk) <= max_size for chunk in chunks):
-                break
+def chunk_py(text: str, seps: list[str], max_size: int, i: int=0):
+    """Split text into chunks based on a list of separators.
 
-        chunks = [
-            chunk if idx == 0 else sep + chunk
-            for idx, chunk in enumerate(chunks)
-        ]
+    Args:
+        text: The text to split.
+        seps: A list of separators to use for splitting.
+        max_size: The maximum size of each chunk.
+        i: The index of the current separator.
 
-        for chunk in chunks:
-            if result and len(chunk + result[-1]) <= max_size:
-                result[-1] = result[-1] + chunk
-            else:
-                result.append(chunk)
+    Returns:
+        A list of text chunks.
+    """
+    chunks = text.split(seps[i])
+    chunks = [chunk if c == 0 else seps[i] + chunk for c, chunk in enumerate(chunks)]
+    chunks = assimilate(chunks, max_size)
 
-        # force slicing with max_size if necessary and overwrite result
-        if any(len(chunk) > max_size for chunk in chunks):
-            result = []
-            for chunk in chunks:
-                if len(chunk) > max_size:
-                    result.extend(PythonSplitter.chunk_max(chunk, max_size))
-                else:
-                    result.append(chunk)
+    list_chunks = []
+    for chunk in chunks:
+        if len(chunk) > max_size and i < len(seps) - 1:
+            new_chunk = chunk_py(chunk, seps, max_size, i + 1)
+            list_chunks.extend(new_chunk)
+        elif len(chunk) > max_size and i >= len(seps) - 1:
+            new_chunk = chunk_bymax(chunk, max_size)
+            list_chunks.extend(new_chunk)
+        else:
+            list_chunks.append(chunk)
 
-        return result
+    return list_chunks
+
+
+def chunk_txt(text: str, seps: list[str], max_size: int)-> list[str]:
+    """Split text into chunks based on a list of separators.
+
+    Args:
+        text: The text to split.
+        seps: A list of separators to use for splitting.
+        max_size: The maximum size of each chunk.
+
+    Returns:
+        A list of text chunks.
+    """
+    for sep in seps:
+        chunks = text.split(sep)
+        chunks = [chunk if c == 0 else sep + chunk for c, chunk in enumerate(chunks)]
+
+        if all(len(chunk) <= max_size for chunk in chunks):
+            break
+        if sep == seps[-1]:
+            chunks = chunk_bymax(text, max_size)
+            break
+
+    return assimilate(chunks, max_size)
