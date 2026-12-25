@@ -31,10 +31,10 @@ def build_index(max_chunk_size: int) -> None:
         ValueError: If ``max_chunk_size`` is not between 1 and
             ``2000``.
     """
-    if max_chunk_size <= 0:
+    if not 0 < max_chunk_size <= 2000:
         raise ValueError(
             f"Invalid max_chunk_size={max_chunk_size}. "
-            f"Must be a positive integer."
+            f"Must be a positive integer between 1 and 2000."
         )
 
     # Chunking

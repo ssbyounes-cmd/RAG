@@ -48,7 +48,8 @@ class MiniModel:
         """
         encoded_query = self.encoder([query])
         scores = util.cos_sim(encoded_query, embeddings)
-        topk = torch.topk(scores[0], k, sorted=True).indices
+        # Get the indices of the top-k scores. if k is larger, then we will just return all the scores sorted.
+        topk = torch.topk(scores[0], k=min(k, scores.shape[1]), sorted=True).indices
         return topk
 
 

@@ -2,6 +2,7 @@
 
 import json
 import os
+from tqdm import tqdm
 
 import torch
 
@@ -11,6 +12,7 @@ from src.cli import (
     EMBEDDINGS_PATH
 )
 from src.hybrid import hybrid_retrieval
+from src.embeddings import get_mini_model
 from src.models import (
     MinimalSearchResults,
     MinimalSource,
@@ -36,7 +38,7 @@ def load_chunks() -> list[dict]:
         with open(CHUNKS_PATH, "r") as f:
             chunks: list[dict] = json.load(f)
     except OSError as exc:
-        raise FileNotFoundError(_INDEX_MISSING_MSG) from exc # why from exc
+        raise FileNotFoundError(_INDEX_MISSING_MSG) from exc
     return chunks
 
 
@@ -79,6 +81,8 @@ def single_search(
         raise ValueError(
             f"Invalid k={k}. Must be a positive integer."
         )
+    if not query.strip():
+        return []
     if files is None:
         files = load_index()
     bm25_index, embeddings, chunks = files
@@ -110,7 +114,8 @@ def search_data(dataset_path: str, k: int, save_directory: str) -> None:
 
     ragsets = RagDataset(**all_query)
     results: list[MinimalSearchResults] = []
-    for query in ragsets.rag_questions:
+    get_mini_model()
+    for query in tqdm(ragsets.rag_questions, desc="Searching", unit="q"):
         question_id = query.question_id
         question = query.question
         minsrc = single_search(question, k, files)

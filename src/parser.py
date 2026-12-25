@@ -27,18 +27,22 @@ def parse_files(files_path: str, max_chunk_size: int) -> list[dict[str, Any]]:
     """
     root = Path(files_path)
     if not root.is_dir():
-        raise ValueError(f"'{files_path}' does not exist or is not a directory.")
+        raise ValueError(
+            f"'{files_path}' does not exist or is not a directory.")
     files = [
         f for f in root.rglob("*")
         if f.suffix in [".md", ".txt", ".py"]
     ]
     if not files:
-        raise FileNotFoundError(f"No .md, .txt or .py files found under {files_path}.")
+        raise FileNotFoundError(
+            f"No .md, .txt or .py files found under {files_path}.")
 
     register: list[dict[str, Any]] = []
     for file in tqdm(files, desc="Indexing", unit="file"):
         indexed_file = index_file(file, max_chunk_size)
         register.extend(indexed_file)
+    if not register:
+        raise ValueError(f"No non-empty content to index in {files_path}.")
     return register
 
 
@@ -63,6 +67,8 @@ def index_file(file: Path, maxsize: int) -> list[dict[str, Any]]:
         chunks = chunk_txt(file_content, TEXT_SEPARATORS, maxsize)
     else:
         chunks = chunk_py(file_content, PYTHON_SEPARATORS, maxsize)
+        
+    chunks = [chunk for chunk in chunks if chunk.strip()]
 
     file_chunks: list[dict[str, Any]] = []
     last_idx = 0

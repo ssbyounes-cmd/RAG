@@ -48,7 +48,7 @@ class LLMModel:
             chunks: Retrieved text chunks used as context.
 
         Returns:
-            The generated answer, without any "thinking" part.
+            The generated answer.
         """
         if not query.strip():
             return "Query is empty. Please provide a valid question."

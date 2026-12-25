@@ -32,6 +32,7 @@ class CLI:
             k: Number of sources to return.
         """
         from src.search import single_search
+        query = str(query)
         result = single_search(query, k)
         print(f"Top results for query '{query}':")
         for idx, item in enumerate(result):
@@ -63,8 +64,8 @@ class CLI:
             k: Number of sources used as context.
         """
         from src.search import single_search
+        query = str(query)
         result = single_search(query, k)
-
         # Generate an answer based on the retrieved results
         from src.answer import single_answer
         answer = single_answer(query, result)
@@ -73,12 +74,11 @@ class CLI:
     def answer_dataset(
         self, student_search_results_path: str, save_directory: str
     ) -> None:
-        """Search and answer every question of a dataset, then save the output.
-
+        """Search and answer every question of a dataset and save the results.
+        
         Args:
-            dataset_path: Path of the questions JSON file.
-            k: Number of sources to retrieve per question.
-            save_directory: Directory where the answers are saved.
+            student_search_results_path: JSON file of search results.
+            save_directory: Directory where the results are saved.
         """
         from src.answer import answer_data
         answer_data(student_search_results_path, save_directory)

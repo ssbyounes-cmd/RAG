@@ -2,6 +2,8 @@
 
 import json
 import os
+from tqdm import tqdm
+
 from src.llm import get_llm_model
 from src.models import (
     MinimalAnswer,
@@ -49,10 +51,17 @@ def single_answer(query: str, chunks_source: list[MinimalSource],
     if not chunks:
         chunks = load_chunks()
 
-    target_chunks = [
-        chunk["text"] for chunk in chunks
-        if MinimalSource(**chunk["source"]) in chunks_source
-    ]
+    lookup = {
+        (c["source"]["file_path"],
+         c["source"]["first_character_index"],
+         c["source"]["last_character_index"]): c["text"] for c in chunks}
+
+    target_chunks = []
+    for chunk in chunks_source:
+        key = (chunk.file_path, chunk.first_character_index,
+               chunk.last_character_index)
+        if key in lookup:
+            target_chunks.append(lookup[key])
 
     llm = get_llm_model()
     return llm.generate(query, target_chunks)
@@ -76,7 +85,8 @@ def answer_data(dataset_path: str, save_directory: str) -> None:
 
     search_res = StudentSearchResults(**all_query)
     result: list[MinimalAnswer] = []
-    for query in search_res.search_results:
+    get_llm_model()
+    for query in tqdm(search_res.search_results, desc="Answering", unit="q"):
         question_id = query.question_id
         question = query.question
         minsrc = query.retrieved_sources

@@ -10,6 +10,7 @@ over all questions.
 import json
 
 from src.models import (
+    AnsweredQuestion,
     MinimalSource,
     RagDataset,
     StudentSearchResults,
@@ -34,7 +35,7 @@ def compare(
     results: dict[str, list[float]] = {str(k): [] for k in to_k}
     for g_chunk in g_data:
         for k in to_k:
-            if g_chunk.file_path not in paths:  # file path incorrect
+            if g_chunk.file_path not in paths:
                 results[str(k)].append(0.0)
                 continue
             fg_idx = g_chunk.first_character_index
@@ -51,7 +52,7 @@ def compare(
                     union = max(lg_idx, lr_idx) - min(fg_idx, fr_idx)
                     iou = intersect / union
 
-                    if intersect > 0 and best_match < iou:  # intersection exists
+                    if intersect > 0 and best_match < iou:
                         best_match = iou
 
             results[str(k)].append(best_match)
@@ -78,14 +79,24 @@ def evaluate_results(
 
     data_ground = RagDataset(**ground_truth).rag_questions
     data_result = StudentSearchResults(**s_results).search_results
+    
+    is_valid = all(isinstance(q, AnsweredQuestion) and q.sources for q in data_ground)
+    if not is_valid or not data_result or not data_ground:
+        raise ValueError("Need a valid non-empty search results and answered dataset.")
+    
 
     ks = [1, 3, 5, 10]
 
-    for g_query in data_ground:
-        for r_query in data_result:
+    for r_query in data_result:
+        for g_query in data_ground:
             if g_query.question_id == r_query.question_id:
                 results = compare(r_query.retrieved_sources, g_query.sources, ks)
                 question_iou[g_query.question_id] = results
+                break
+        else:
+            raise KeyError(
+                f"Question ID {r_query.question_id} not found in ground-truth dataset."
+            )
 
     total_query = len(question_iou)
 
@@ -98,12 +109,12 @@ def evaluate_results(
                 sum(1 for result in ious if result > 0.05) / len(ious)
             ) * 100
 
-    # Mean over all questions
+    # Average over all questions
     for name in recalls:
         recalls[name] /= total_query
 
-    src_gcount = sum(1 for x in data_ground if x.sources)
-    src_rcount = sum(1 for x in data_result if x.retrieved_sources)
+    src_gcount = sum(1 for q in data_ground if q.sources)
+    src_rcount = sum(1 for q in data_result if q.retrieved_sources)
 
     print("Student data is valid: True")
     print(f"Total number of questions: {total_query}")

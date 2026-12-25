@@ -1,12 +1,10 @@
 """Chunking strategies: one for Python code, one for Markdown / text.
-
-Both work by splitting on a list of separators, ordered from the coarsest
-to the finest, and recursing on the pieces that are still too large.
 """
 
 
 def assimilate(text: list[str], max_size: int) -> list[str]:
-    """Combine adjacent chunks if their combined length is less than or equal to max_size.
+    """Combine adjacent chunks if their combined length is less than or equal
+    to max_size.
 
         Args:
             text: List of text chunks.
@@ -14,8 +12,9 @@ def assimilate(text: list[str], max_size: int) -> list[str]:
         Returns:
             List of text chunks after combining adjacent ones where possible.
     """
+
     i = 0
-    while(i < len(text) - 1):
+    while (i < len(text) - 1):
         if len(text[i] + text[i + 1]) <= max_size:
             combined = text[i] + text[i + 1]
             text[i] = combined
@@ -35,10 +34,12 @@ def chunk_bymax(text: str, max_size: int) -> list[str]:
     Returns:
         A list of text chunks.
     """
+
     return [text[i:i + max_size] for i in range(0, len(text), max_size)]
 
 
-def chunk_py(text: str, seps: list[str], max_size: int, i: int=0):
+def chunk_py(text: str, seps: list[str], max_size: int, i: int = 0
+             ) -> list[str]:
     """Split text into chunks based on a list of separators.
 
     Args:
@@ -51,7 +52,8 @@ def chunk_py(text: str, seps: list[str], max_size: int, i: int=0):
         A list of text chunks.
     """
     chunks = text.split(seps[i])
-    chunks = [chunk if c == 0 else seps[i] + chunk for c, chunk in enumerate(chunks)]
+    chunks = [chunk if c == 0 else seps[i] + chunk for c, chunk in enumerate(
+        chunks)]
     chunks = assimilate(chunks, max_size)
 
     list_chunks = []
@@ -68,7 +70,7 @@ def chunk_py(text: str, seps: list[str], max_size: int, i: int=0):
     return list_chunks
 
 
-def chunk_txt(text: str, seps: list[str], max_size: int)-> list[str]:
+def chunk_txt(text: str, seps: list[str], max_size: int) -> list[str]:
     """Split text into chunks based on a list of separators.
 
     Args:
@@ -81,7 +83,8 @@ def chunk_txt(text: str, seps: list[str], max_size: int)-> list[str]:
     """
     for sep in seps:
         chunks = text.split(sep)
-        chunks = [chunk if c == 0 else sep + chunk for c, chunk in enumerate(chunks)]
+        chunks = [chunk if c == 0 else sep + chunk for c, chunk in enumerate(
+            chunks)]
 
         if all(len(chunk) <= max_size for chunk in chunks):
             break

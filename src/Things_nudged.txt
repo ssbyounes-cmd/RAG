@@ -1,4 +1,0 @@
-bm25.py : just changed some variable names
-chunking.py : completely got redone
-parser.py : just got adjusted to the new chunking.py
-hybrid: just wrote the return value in one line

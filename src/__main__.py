@@ -18,3 +18,6 @@ if __name__ == "__main__":
     except Exception as e:
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)
+    except KeyboardInterrupt:
+        print("Process interrupted by user.", file=sys.stderr)
+        sys.exit(1)

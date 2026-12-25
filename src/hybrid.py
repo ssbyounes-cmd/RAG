@@ -24,9 +24,9 @@ def hybrid_retrieval(
         Up to ``k`` ``(chunk id, fused score)`` pairs, best first.
     """
     rrf_scores: dict = {}
-    semantic_scores = get_mini_model().retrieve(query, k, embeddings)
-
     bm25_scores = retrieve(query, k=k, bm25_index=bm25_index)
+    
+    semantic_scores = get_mini_model().retrieve(query, k, embeddings)
 
     for rank, chunk in enumerate(bm25_scores):
         rrf_scores[chunk[0]] = 1 / (60 + rank)
