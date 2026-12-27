@@ -1,5 +1,7 @@
 """Command-line interface of the RAG pipeline (exposed with Python Fire)."""
 
+from typing import Any
+
 # Data locations
 RAW_DATA_DIR = "data/raw"
 PROCESSED_DIR = "data/processed"
@@ -12,6 +14,25 @@ TEXT_SEPARATORS = ["\n## ", "\n### ", "\n\n", "\n", " "]
 PYTHON_SEPARATORS = ["\nclass ", "\ndef ", "\n    def ", "\n\n", "\n", " "]
 
 
+def parse_int(arg: Any):
+    """Parse an argument as an integer.
+
+    Args:
+        arg: The argument to parse.
+    
+    Returns:
+        The parsed integer.
+
+    Raises:
+        ValueError: If the argument cannot be parsed as an integer.
+    """
+
+    if isinstance(arg, int):
+        return int(arg)
+    else:
+        raise ValueError(f"{arg} is not of type int. Please provide a valid argument.")
+
+
 class CLI:
     """Commands of the pipeline: index, search, answer and evaluate."""
 
@@ -21,6 +42,8 @@ class CLI:
         Args:
             max_chunk_size: Maximum chunk length in characters.
         """
+        max_chunk_size = parse_int(max_chunk_size)
+
         from src.index import build_index
         build_index(max_chunk_size)
 
@@ -31,9 +54,13 @@ class CLI:
             query: The search query.
             k: Number of sources to return.
         """
+        query, k = str(query), parse_int(k)
+
         from src.search import single_search
-        query = str(query)
         result = single_search(query, k)
+        if not result:
+            print(f"Query is empty. No results found.")
+            return
         print(f"Top results for query '{query}':")
         for idx, item in enumerate(result):
             print(
@@ -52,6 +79,10 @@ class CLI:
             k: Number of sources to retrieve per question.
             save_directory: Directory where the results are saved.
         """
+        dataset_path = str(dataset_path)
+        save_directory = str(save_directory)
+        k = parse_int(k)
+
         from src.search import search_data
         search_data(dataset_path, k, save_directory)
         print(f"Search results saved to {save_directory}")
@@ -63,10 +94,11 @@ class CLI:
             query: The question to answer.
             k: Number of sources used as context.
         """
+        k, query = parse_int(k), str(query)
+
         from src.search import single_search
-        query = str(query)
         result = single_search(query, k)
-        # Generate an answer based on the retrieved results
+
         from src.answer import single_answer
         answer = single_answer(query, result)
         print(f"\nAnswer based on the retrieved results:\n{answer}")
@@ -80,6 +112,9 @@ class CLI:
             student_search_results_path: JSON file of search results.
             save_directory: Directory where the results are saved.
         """
+        student_search_results_path = str(student_search_results_path)
+        save_directory = str(save_directory)
+
         from src.answer import answer_data
         answer_data(student_search_results_path, save_directory)
         print(f"Answer results saved to {save_directory}")
@@ -93,7 +128,8 @@ class CLI:
             student_search_results_path: JSON file of search results.
             dataset_path: JSON file of the ground-truth dataset.
         """
+        student_search_results_path = str(student_search_results_path)
+        dataset_path = str(dataset_path)
+
         from src.evaluate import evaluate_results
         evaluate_results(student_search_results_path, dataset_path)
-
-
