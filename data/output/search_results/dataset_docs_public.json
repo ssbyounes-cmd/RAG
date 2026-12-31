@@ -855,14 +855,14 @@
                     "last_character_index": 2974
                 },
                 {
-                    "file_path": "data/raw/vllm-0.10.1/docs/features/quantization/gptqmodel.md",
-                    "first_character_index": 0,
-                    "last_character_index": 1583
-                },
-                {
                     "file_path": "data/raw/vllm-0.10.1/tests/quantization/test_gptq_dynamic.py",
                     "first_character_index": 0,
                     "last_character_index": 1104
+                },
+                {
+                    "file_path": "data/raw/vllm-0.10.1/docs/features/quantization/gptqmodel.md",
+                    "first_character_index": 0,
+                    "last_character_index": 1583
                 },
                 {
                     "file_path": "data/raw/vllm-0.10.1/vllm/model_executor/layers/quantization/auto_round.py",
@@ -1308,14 +1308,14 @@
                     "last_character_index": 5661
                 },
                 {
-                    "file_path": "data/raw/vllm-0.10.1/vllm/platforms/rocm.py",
-                    "first_character_index": 1342,
-                    "last_character_index": 3091
-                },
-                {
                     "file_path": "data/raw/vllm-0.10.1/tests/kernels/test_triton_flash_attention.py",
                     "first_character_index": 0,
                     "last_character_index": 651
+                },
+                {
+                    "file_path": "data/raw/vllm-0.10.1/vllm/platforms/rocm.py",
+                    "first_character_index": 1342,
+                    "last_character_index": 3091
                 },
                 {
                     "file_path": "data/raw/vllm-0.10.1/vllm/attention/backends/rocm_flash_attn.py",
@@ -1338,9 +1338,9 @@
                     "last_character_index": 26325
                 },
                 {
-                    "file_path": "data/raw/vllm-0.10.1/vllm/attention/ops/prefix_prefill.py",
-                    "first_character_index": 0,
-                    "last_character_index": 1363
+                    "file_path": "data/raw/vllm-0.10.1/setup.py",
+                    "first_character_index": 13110,
+                    "last_character_index": 14754
                 }
             ]
         },
@@ -2453,14 +2453,14 @@
                     "last_character_index": 16721
                 },
                 {
-                    "file_path": "data/raw/vllm-0.10.1/docs/getting_started/installation/gpu/xpu.inc.md",
-                    "first_character_index": 0,
-                    "last_character_index": 1963
-                },
-                {
                     "file_path": "data/raw/vllm-0.10.1/docs/usage/v1_guide.md",
                     "first_character_index": 3840,
                     "last_character_index": 5599
+                },
+                {
+                    "file_path": "data/raw/vllm-0.10.1/docs/getting_started/installation/gpu/xpu.inc.md",
+                    "first_character_index": 0,
+                    "last_character_index": 1963
                 }
             ]
         },
@@ -3018,9 +3018,9 @@
                     "last_character_index": 2325
                 },
                 {
-                    "file_path": "data/raw/vllm-0.10.1/vllm/model_executor/models/utils.py",
-                    "first_character_index": 16315,
-                    "last_character_index": 18010
+                    "file_path": "data/raw/vllm-0.10.1/vllm/multimodal/processing.py",
+                    "first_character_index": 3413,
+                    "last_character_index": 4722
                 }
             ]
         },
@@ -4378,14 +4378,14 @@
                     "last_character_index": 1977
                 },
                 {
-                    "file_path": "data/raw/vllm-0.10.1/vllm/config/parallel.py",
-                    "first_character_index": 3047,
-                    "last_character_index": 3301
-                },
-                {
                     "file_path": "data/raw/vllm-0.10.1/docs/serving/expert_parallel_deployment.md",
                     "first_character_index": 1977,
                     "last_character_index": 3310
+                },
+                {
+                    "file_path": "data/raw/vllm-0.10.1/vllm/config/parallel.py",
+                    "first_character_index": 3047,
+                    "last_character_index": 3301
                 },
                 {
                     "file_path": "data/raw/vllm-0.10.1/docs/serving/data_parallel_deployment.md",
@@ -4922,9 +4922,9 @@
                     "last_character_index": 4176
                 },
                 {
-                    "file_path": "data/raw/vllm-0.10.1/tests/system_messages/sonnet3.5_nov2024.txt",
-                    "first_character_index": 5526,
-                    "last_character_index": 6988
+                    "file_path": "data/raw/vllm-0.10.1/CODE_OF_CONDUCT.md",
+                    "first_character_index": 0,
+                    "last_character_index": 1528
                 }
             ]
         },

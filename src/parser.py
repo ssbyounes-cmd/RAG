@@ -31,7 +31,7 @@ def parse_files(files_path: str, max_chunk_size: int) -> list[dict[str, Any]]:
             f"'{files_path}' does not exist or is not a directory.")
     files = [
         f for f in root.rglob("*")
-        if f.suffix in [".md", ".txt", ".py"]
+        if f.suffix in [".md", ".txt", ".py"] and f.is_file()
     ]
     if not files:
         raise FileNotFoundError(

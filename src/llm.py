@@ -15,9 +15,8 @@ class LLMModel:
         """
         self.tokenizer = AutoTokenizer.from_pretrained(model_name)
         self.model = AutoModelForCausalLM.from_pretrained(model_name)
-        # Inference mode: disables dropout and similar training behaviors
         self.model.eval()
-        
+
     def apply_template(self, query: str, chunks_joined: str) -> str:
         """Apply the prompt template to the query and context chunks.
         
@@ -58,14 +57,14 @@ class LLMModel:
         msgs_ml = self.apply_template(query, chunks_joined)
         
         if len(msgs_ml) > max_input_tokens:
-            chunks_ids = self.tokenizer.encode(chunks_joined, add_special_tokens=False, truncation=True, max_length=max(max_input_tokens - len(query) - 100, 0))
+            query_ids = self.tokenizer.encode(query, add_special_tokens=False)
+            chunks_ids = self.tokenizer.encode(chunks_joined, add_special_tokens=False, truncation=True, max_length=max(max_input_tokens - len(query_ids) - 100, 0))
             chunks_joined = self.tokenizer.decode(chunks_ids, skip_special_tokens=True)
             msgs_ml = self.apply_template(query, chunks_joined)
 
         msgs_tokens = self.tokenizer(msgs_ml, return_tensors="pt")
 
         with torch.no_grad():
-            # do_sample=False: greedy decoding
             output = self.model.generate(
                 **msgs_tokens, max_new_tokens=2000, do_sample=False
             )
@@ -73,7 +72,6 @@ class LLMModel:
         len_prompt = msgs_tokens["input_ids"].shape[1]
         result = output[0][len_prompt:]
 
-        # Skip special tokens (padding, end-of-sequence...) for a clean text
         generated_text = self.tokenizer.decode(result, skip_special_tokens=True)
 
         if "</think>" in generated_text:

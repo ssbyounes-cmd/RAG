@@ -50,9 +50,9 @@ def compare(
 
                     intersect = min(lg_idx, lr_idx) - max(fg_idx, fr_idx)
                     union = max(lg_idx, lr_idx) - min(fg_idx, fr_idx)
-                    iou = intersect / union
+                    iou = intersect / union if union > 0 else 0.0
 
-                    if intersect > 0 and best_match < iou:
+                    if best_match < iou:
                         best_match = iou
 
             results[str(k)].append(best_match)

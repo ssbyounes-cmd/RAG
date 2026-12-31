@@ -24,7 +24,7 @@ def tokenize(text: str) -> list[str]:
     Returns:
         The list of tokens.
     """
-    tokens = re.findall(r"[a-zA-Z0-9]{2,}", text.lower())
+    tokens = re.findall(r"[a-z0-9]{2,}", text.lower())
     return [token for token in tokens if token not in STOPWORDS]
 
 

@@ -14,7 +14,7 @@ TEXT_SEPARATORS = ["\n## ", "\n### ", "\n\n", "\n", " "]
 PYTHON_SEPARATORS = ["\nclass ", "\ndef ", "\n    def ", "\n\n", "\n", " "]
 
 
-def parse_int(arg: Any):
+def parse_int(arg: Any) -> int:
     """Parse an argument as an integer.
 
     Args:
@@ -27,8 +27,8 @@ def parse_int(arg: Any):
         ValueError: If the argument cannot be parsed as an integer.
     """
 
-    if isinstance(arg, int):
-        return int(arg)
+    if type(arg) == int:
+        return arg
     else:
         raise ValueError(f"{arg} is not of type int. Please provide a valid argument.")
 
